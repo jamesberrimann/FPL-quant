@@ -59,6 +59,26 @@ _TIMING_DISCOUNT = 0.70
 _BENCH_SCORE_WEIGHT = 0.15
 
 
+def _effective_squad_total(squad, started_by_team, recent_minutes):
+    """Return the total effective score for a squad after re-running the lineup."""
+    bench_ids: set[int] = set()
+    try:
+        lr = pick_best_starting_xi(squad)
+        bench_ids = {p.id for p, _, _ in lr["bench_outfield"]}
+        if lr["bench_gk"]:
+            bench_ids.add(lr["bench_gk"][0].id)
+    except (TypeError, KeyError):
+        pass
+    non_playing = {
+        p.id for p, _, _ in squad
+        if started_by_team.get(p.team_id, False) and recent_minutes.get(p.id, 0) < 45
+    }
+    return sum(
+        sc * _BENCH_SCORE_WEIGHT if p.id in bench_ids or p.id in non_playing else sc
+        for p, _, sc in squad
+    )
+
+
 def improvement_drivers(out_components: dict, in_components: dict) -> list[str]:
     """
     Returns a list of plain-English tags explaining why the incoming player
@@ -269,23 +289,7 @@ async def suggest_transfers(
                 # Barnes vs the bench slot.
                 new_squad = [(p, s, sc) for p, s, sc in my_players_raw if p.id != player.id]
                 new_squad.append((new_p, new_s, effective_sc))
-                new_bench_ids: set[int] = set()
-                try:
-                    new_lr = pick_best_starting_xi(new_squad)
-                    new_bench_ids = {p.id for p, _, _ in new_lr["bench_outfield"]}
-                    if new_lr["bench_gk"]:
-                        new_bench_ids.add(new_lr["bench_gk"][0].id)
-                except (TypeError, KeyError):
-                    pass
-                new_non_playing = {
-                    p.id for p, _, _ in new_squad
-                    if started_by_team.get(p.team_id, False) and recent_minutes.get(p.id, 0) < 45
-                }
-                new_total = sum(
-                    sc * _BENCH_SCORE_WEIGHT if p.id in new_bench_ids or p.id in new_non_playing else sc
-                    for p, _, sc in new_squad
-                )
-                improvement = new_total - old_total
+                improvement = _effective_squad_total(new_squad, started_by_team, recent_minutes) - old_total
 
                 if improvement > 0:
                     pair_candidates.append(
@@ -307,7 +311,15 @@ async def suggest_transfers(
                     combo, bank, team_counts, min_score_improvement, cost_sensitivity
                 ):
                     continue
-                net = sum(t[6] for t in combo) - hit_pts
+                # Compute true improvement for the combo by applying all transfers
+                # simultaneously and re-running the lineup — this correctly handles
+                # cascades where multiple bench players displace different starters.
+                out_ids = {t[0].id for t in combo}
+                combo_squad = [(p, s, sc) for p, s, sc in my_players_raw if p.id not in out_ids]
+                for _, _, _, in_p, in_s, effective_sc, _ in combo:
+                    combo_squad.append((in_p, in_s, effective_sc))
+                combo_improvement = _effective_squad_total(combo_squad, started_by_team, recent_minutes) - old_total
+                net = combo_improvement - hit_pts
                 if net > best_net:
                     best_net = net
                     best_combo = list(combo)
