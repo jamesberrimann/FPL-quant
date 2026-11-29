@@ -168,9 +168,6 @@
       <label>Entry ID
         <input type="number" id="entry-id" placeholder="e.g. 1234567">
       </label>
-      <label id="free-transfers-label" style="display:none">Free transfers
-        <input type="number" id="free-transfers" value="1" min="1" max="5" style="width:4rem">
-      </label>
       <button id="run-btn" onclick="run()">Get Lineup</button>
     </div>
 
@@ -202,6 +199,12 @@
           <button class="pitch-tab" id="btn-after" onclick="showPitch(true)" disabled>
             After transfers <span class="tab-spinner" id="tab-spinner"></span>
           </button>
+        </div>
+        <div id="free-transfers-row" style="display:none;align-items:center;gap:0.5rem;margin-bottom:0.75rem;padding:0.625rem 0.875rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);font-size:0.8125rem;font-weight:500;color:var(--text-2)">
+          How many free transfers do you have?
+          <input type="number" id="free-transfers" value="1" min="0" max="5"
+            style="width:3.5rem;margin-left:auto"
+            oninput="onFreeTransfersChange()">
         </div>
         <p class="formation-label" id="formation-label"></p>
         <div class="pitch" id="pitch"></div>
@@ -279,7 +282,11 @@
 
       document.getElementById('btn-current').classList.toggle('active', !useTransfers);
       document.getElementById('btn-after').classList.toggle('active', useTransfers);
-      document.getElementById('free-transfers-label').style.display = useTransfers ? '' : 'none';
+      document.getElementById('free-transfers-row').style.display = useTransfers ? 'flex' : 'none';
+    }
+
+    function onFreeTransfersChange() {
+      if (_lineupDataAfter) showPitch(true);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
