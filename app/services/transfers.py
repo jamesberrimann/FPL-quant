@@ -409,6 +409,8 @@ async def suggest_transfers(
                 "in_score": in_sc,
                 "improvement": improvement,
                 "is_marginal": is_marginal,
+                "out_price": float(out_s.price),
+                "in_price": float(in_s.price),
                 "price_change": price_change,
                 "timing_signal": timing_signal,
                 "in_dgw": in_dgw,

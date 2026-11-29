@@ -16,6 +16,8 @@ class TransferSuggestionOut(BaseModel):
     in_team_short_name: str
     position: str
     improvement: float
+    out_price: float
+    in_price: float
     price_change: float
     points_cost: int
     timing_signal: TimingSignalOut | None = None
