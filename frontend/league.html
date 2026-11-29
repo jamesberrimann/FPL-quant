@@ -77,7 +77,10 @@
     </div>
 
     <p class="msg msg-error" id="error"></p>
-    <div class="loading" id="loading"><div class="spinner"></div>Loading…</div>
+    <div class="loading" id="loading">
+      <div class="loading-body"><div class="spinner"></div><span class="loading-step">Loading…</span></div>
+      <div class="loading-track"><div class="loading-bar"></div></div>
+    </div>
 
     <div id="results" style="display:none"></div>
   </div>
@@ -94,7 +97,10 @@
       const btn = document.getElementById('run-btn');
       document.getElementById('results').style.display = 'none';
       document.getElementById('results').innerHTML = '';
-      FPL.clearError(); FPL.setLoading(true, btn);
+      FPL.clearError(); FPL.setLoading(true, btn, [
+        'Fetching league standings…',
+        'Loading manager data…',
+      ]);
 
       const entryId = document.getElementById('entry-id').value.trim();
       FPL.setEntryId(entryId);

@@ -145,9 +145,27 @@
       return r.json();
     },
 
-    setLoading(show, btnEl) {
+    setLoading(show, btnEl, steps = []) {
       const el = document.getElementById('loading');
-      if (el) el.classList.toggle('visible', show);
+      if (el) {
+        if (el._stepTimer) { clearInterval(el._stepTimer); el._stepTimer = null; }
+        el.classList.toggle('visible', show);
+        if (show) {
+          const stepEl = el.querySelector('.loading-step');
+          const all = steps.length ? steps : ['Loading…'];
+          let i = 0;
+          if (stepEl) stepEl.textContent = all[0];
+          if (all.length > 1) {
+            el._stepTimer = setInterval(() => {
+              i = (i + 1) % all.length;
+              if (stepEl) {
+                stepEl.style.opacity = '0';
+                setTimeout(() => { stepEl.textContent = all[i]; stepEl.style.opacity = '1'; }, 180);
+              }
+            }, 2200);
+          }
+        }
+      }
       if (btnEl) btnEl.disabled = show;
     },
 

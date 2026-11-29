@@ -221,7 +221,10 @@
     </div>
 
     <p class="msg msg-error" id="error"></p>
-    <div class="loading" id="loading"><div class="spinner"></div>Loading…</div>
+    <div class="loading" id="loading">
+      <div class="loading-body"><div class="spinner"></div><span class="loading-step">Loading…</span></div>
+      <div class="loading-track"><div class="loading-bar"></div></div>
+    </div>
 
     <div id="perf-alert" style="display:none"></div>
 
@@ -378,7 +381,13 @@
     async function run() {
       const btn = document.getElementById('run-btn');
       document.getElementById('results').style.display = 'none';
-      FPL.clearError(); FPL.setLoading(true, btn);
+      FPL.clearError(); FPL.setLoading(true, btn, [
+        'Fetching your squad…',
+        'Pulling latest player stats…',
+        'Predicting points for all players…',
+        'Scanning transfer candidates…',
+        'Evaluating transfer combinations…',
+      ]);
 
       const entryId = document.getElementById('entry-id').value;
       const free    = document.getElementById('free-transfers').value;

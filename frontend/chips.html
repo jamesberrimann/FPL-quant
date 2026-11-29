@@ -593,7 +593,10 @@
       <button id="btn-load" onclick="loadChips()">Plan Chips</button>
     </div>
 
-    <div id="loading" class="loading">Scanning season fixtures…</div>
+    <div id="loading" class="loading">
+      <div class="loading-body"><div class="spinner"></div><span class="loading-step">Loading…</span></div>
+      <div class="loading-track"><div class="loading-bar"></div></div>
+    </div>
     <div id="error" class="msg"></div>
 
     <div id="results" style="display:none">
@@ -634,7 +637,12 @@
       FPL.clearError();
 
       const btn = document.getElementById('btn-load');
-      FPL.setLoading(true, btn);
+      FPL.setLoading(true, btn, [
+        'Fetching your squad…',
+        'Scanning fixture calendar…',
+        'Analysing fixture difficulty…',
+        'Identifying chip windows…',
+      ]);
       document.getElementById('results').style.display = 'none';
 
       try {

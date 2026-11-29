@@ -82,7 +82,10 @@
     </div>
 
     <p class="msg msg-error" id="error"></p>
-    <div class="loading" id="loading"><div class="spinner"></div>Loading…</div>
+    <div class="loading" id="loading">
+      <div class="loading-body"><div class="spinner"></div><span class="loading-step">Loading…</span></div>
+      <div class="loading-track"><div class="loading-bar"></div></div>
+    </div>
 
     <div id="results" style="display:none">
       <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
@@ -124,7 +127,10 @@
     async function run() {
       const btn = document.getElementById('run-btn');
       document.getElementById('results').style.display = 'none';
-      FPL.clearError(); FPL.setLoading(true, btn);
+      FPL.clearError(); FPL.setLoading(true, btn, [
+        'Fetching gameweek data…',
+        'Loading points breakdown…',
+      ]);
       if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
 
       const entryId = document.getElementById('entry-id').value.trim();

@@ -374,13 +374,54 @@ button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 /* ── Loading ─────────────────────────────── */
 .loading {
   display: none;
-  align-items: center;
-  gap: 0.625rem;
-  font-size: 0.875rem;
-  color: var(--text-muted);
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.125rem 1.375rem;
   margin: 1.25rem 0;
 }
 .loading.visible { display: flex; }
+
+.loading-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.loading-step {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text);
+  transition: opacity 0.2s ease;
+}
+
+.loading-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.loading-track {
+  height: 3px;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.loading-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 99px;
+  animation: bar-sweep 1.8s ease-in-out infinite;
+}
+
+@keyframes bar-sweep {
+  0%   { width: 0%;   margin-left: 0%; }
+  50%  { width: 55%;  margin-left: 22%; }
+  100% { width: 0%;   margin-left: 100%; }
+}
 
 .spinner {
   width: 18px; height: 18px;
