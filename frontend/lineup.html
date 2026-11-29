@@ -10,7 +10,28 @@
   <title>Pick Team — FPL Tool</title>
   <link rel="stylesheet" href="/style.css?v=12">
   <style>
+    /* ── Pitch ───────────────────────────────── */
     .pitch-outer { max-width: 460px; margin: 1.5rem auto 0; }
+
+    .pitch-tabs {
+      display: flex; gap: 3px; margin-bottom: 0.75rem;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 3px;
+    }
+    .pitch-tab {
+      flex: 1; padding: 0.45rem 1rem; border-radius: 9px;
+      font-size: 0.8125rem; font-weight: 600; font-family: inherit;
+      border: none; cursor: pointer; background: none;
+      color: var(--text-muted); transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+    }
+    .pitch-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--sh-sm); }
+    .pitch-tab:disabled { opacity: 0.55; cursor: default; }
+    .tab-spinner {
+      width: 11px; height: 11px; border-radius: 50%;
+      border: 1.5px solid var(--border); border-top-color: var(--primary);
+      animation: spin 0.65s linear infinite; flex-shrink: 0;
+    }
 
     .formation-label {
       text-align: center; font-size: 0.8125rem; font-weight: 600;
@@ -26,14 +47,12 @@
       border-radius: 10px; overflow: hidden; aspect-ratio: 2/3;
       box-shadow: var(--sh-lg);
     }
-
     .pitch-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
     .player-node {
       position: absolute; display: flex; flex-direction: column;
       align-items: center; transform: translate(-50%, -50%);
     }
-
     .shirt-wrap { position: relative; width: 40px; height: 44px; }
     .shirt-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
 
@@ -50,8 +69,7 @@
     .injury-dot {
       position: absolute; top: -4px; left: -6px;
       width: 16px; height: 16px; border-radius: 50%;
-      border: 2px solid #fff;
-      font-size: 9px; font-weight: 900; color: #fff;
+      border: 2px solid #fff; font-size: 9px; font-weight: 900; color: #fff;
       display: flex; align-items: center; justify-content: center;
       z-index: 2; box-shadow: 0 1px 3px rgba(0,0,0,.4);
     }
@@ -71,11 +89,9 @@
       text-shadow: 0 1px 3px rgba(0,0,0,.7);
       white-space: nowrap; margin-top: 1px;
     }
-    .fix-lbl.dgw {
-      color: #fbbf24;
-      text-shadow: 0 1px 4px rgba(0,0,0,.9);
-    }
+    .fix-lbl.dgw { color: #fbbf24; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
 
+    /* ── Bench ───────────────────────────────── */
     .bench-section { margin-top: 1.5rem; }
     .bench-row {
       display: flex; align-items: flex-start; justify-content: center;
@@ -89,125 +105,57 @@
     .bench-lbl { font-size: 0.5625rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
     .bench-fix { font-size: 0.4375rem; color: var(--text-muted); white-space: nowrap; }
 
-    .captain-ownership {
-      display: flex; align-items: center; gap: 0.4rem;
-      margin-top: 0.375rem; font-size: 0.75rem; color: var(--text-muted);
+    /* ── Captain cards ───────────────────────── */
+    .captain-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
+      margin-bottom: 1.25rem;
     }
-    .captain-factors {
-      display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem;
+    .cap-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 0.875rem 1rem;
+      box-shadow: var(--sh-sm);
     }
-    .factor-tag {
-      font-size: 0.625rem; font-weight: 600;
-      padding: 0.1rem 0.45rem; border-radius: 4px;
-      background: var(--surface-alt, #f1f5f9); color: var(--text-muted);
-      border: 1px solid var(--border);
+    .cap-card .cap-label {
+      font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;
     }
-    .badge-diff {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #fef3c7; color: #92400e;
-    }
-    .badge-home {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #dcfce7; color: #166534;
-    }
-    .badge-away {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #fee2e2; color: #991b1b;
-    }
-    .badge-variance-high {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #fff7ed; color: #c2410c;
-    }
-    .badge-variance-medium {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #fef9c3; color: #854d0e;
-    }
-    .badge-variance-low {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #f0fdf4; color: #15803d;
-    }
-    .badge-hot-form {
-      display: inline-flex; align-items: center;
-      padding: 0.1rem 0.4rem; border-radius: 4px;
-      font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em;
-      background: #fff7ed; color: #c2410c;
-    }
+    .cap-card .cap-name { font-size: 1rem; font-weight: 700; }
+    .cap-card .cap-pts { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.2rem; }
 
+    /* ── Chips inline ────────────────────────── */
     .chip-card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--r-lg); padding: 0.75rem 1rem;
       box-shadow: var(--sh-sm); display: flex; align-items: flex-start; gap: 0.75rem;
     }
     .chip-card .chip-icon {
-      width: 36px; height: 36px; flex-shrink: 0;
+      width: 32px; height: 32px; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      background: var(--primary-subtle); border-radius: 8px;
-      color: var(--primary);
+      background: var(--primary-subtle); border-radius: 8px; color: var(--primary);
     }
     .chip-card .chip-name {
       font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em;
-      text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.15rem;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.1rem;
     }
-    .chip-card .chip-gw {
-      font-size: 0.9375rem; font-weight: 700;
-    }
-    .chip-card .chip-reason {
-      font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;
-    }
+    .chip-card .chip-gw { font-size: 0.9375rem; font-weight: 700; }
+    .chip-card .chip-reason { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem; }
 
-    .diff-captain-card {
-      margin-top: 0.75rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--r-lg);
-      padding: 0.875rem 1rem;
-      box-shadow: var(--sh-sm);
+    .perf-alert {
+      display: flex; align-items: flex-start; gap: 0.75rem;
+      padding: 0.875rem 1.125rem; background: #fff7ed;
+      border: 1px solid #fb923c; border-radius: var(--r-lg);
+      margin-bottom: 1.25rem; font-size: 0.8125rem; color: #7c2d12; line-height: 1.5;
     }
-    .diff-captain-card .label {
-      font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em;
-      text-transform: uppercase; color: #92400e; margin-bottom: 0.3rem;
-    }
-    .diff-captain-card .name { font-size: 1rem; font-weight: 700; }
-    .diff-captain-card .meta { font-size: 0.8125rem; color: var(--text-muted); margin-top: 0.2rem; }
-    .diff-captain-card .hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; }
+    [data-theme="dark"] .perf-alert { background: #431407; border-color: #ea580c; color: #fed7aa; }
+    .perf-alert-icon { font-size: 1.125rem; line-height: 1; flex-shrink: 0; margin-top: 0.0625rem; }
+    .perf-alert strong { font-weight: 700; }
 
     @media (max-width: 480px) {
       .pitch-outer { max-width: 100%; }
       .shirt-wrap  { width: 34px; height: 37px; }
       .bench-shirt { width: 27px; height: 30px; }
+      .captain-row { grid-template-columns: 1fr 1fr; }
     }
-    .perf-alert {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.75rem;
-      padding: 0.875rem 1.125rem;
-      background: #fff7ed;
-      border: 1px solid #fb923c;
-      border-radius: var(--r-lg);
-      margin-top: 1.25rem;
-      font-size: 0.8125rem;
-      color: #7c2d12;
-      line-height: 1.5;
-    }
-    [data-theme="dark"] .perf-alert {
-      background: #431407;
-      border-color: #ea580c;
-      color: #fed7aa;
-    }
-    .perf-alert-icon { font-size: 1.125rem; line-height: 1; flex-shrink: 0; margin-top: 0.0625rem; }
-    .perf-alert strong { font-weight: 700; }
   </style>
 </head>
 <body>
@@ -220,7 +168,7 @@
       <label>Entry ID
         <input type="number" id="entry-id" placeholder="e.g. 1234567">
       </label>
-      <label>Free transfers (for transfer preview)
+      <label>Free transfers
         <input type="number" id="free-transfers" value="1" min="1" max="5" style="width:4rem">
       </label>
       <button id="run-btn" onclick="run()">Get Lineup</button>
@@ -232,41 +180,28 @@
       <div class="loading-track"><div class="loading-bar"></div></div>
     </div>
 
-    <div id="perf-alert" style="display:none"></div>
-
     <div id="results" style="display:none">
-      <div class="captain-grid">
-        <div class="card captain-card" id="captain-card">
-          <div class="label">Captain</div>
-          <div class="name" id="captain-name"></div>
-          <div class="meta" id="captain-meta"></div>
-          <div class="captain-ownership" id="captain-ownership"></div>
-          <div class="captain-factors" id="captain-factors"></div>
+      <div id="perf-alert-wrap"></div>
+
+      <div class="captain-row">
+        <div class="cap-card">
+          <div class="cap-label">Captain</div>
+          <div class="cap-name" id="captain-name"></div>
+          <div class="cap-pts" id="captain-pts"></div>
         </div>
-        <div class="card captain-card" id="vc-card">
-          <div class="label">Vice-Captain</div>
-          <div class="name" id="vc-name"></div>
-          <div class="meta" id="vc-meta"></div>
-          <div class="captain-ownership" id="vc-ownership"></div>
-          <div class="captain-factors" id="vc-factors"></div>
-        </div>
-      </div>
-      <p class="tie-note" id="tie-note"></p>
-      <div id="diff-captain-section" style="display:none">
-        <div class="diff-captain-card">
-          <div class="label">Chasing rank? Differential captain</div>
-          <div class="name" id="diff-captain-name"></div>
-          <div class="meta" id="diff-captain-meta"></div>
-          <div class="captain-ownership" id="diff-captain-ownership"></div>
-          <div class="captain-factors" id="diff-captain-factors"></div>
-          <div class="hint">Similar ceiling to your captain pick but much lower ownership — good if you need a rank swing against rivals who are captaining the template.</div>
+        <div class="cap-card">
+          <div class="cap-label">Vice-Captain</div>
+          <div class="cap-name" id="vc-name"></div>
+          <div class="cap-pts" id="vc-pts"></div>
         </div>
       </div>
 
       <div class="pitch-outer">
-        <div id="pitch-toggle" style="display:none;gap:0.5rem;justify-content:center;margin-bottom:0.5rem">
-          <button id="btn-current" onclick="showPitch(false)" style="font-size:0.75rem;padding:0.25rem 0.75rem;border-radius:var(--r-md);border:1.5px solid var(--primary);background:var(--primary);color:#fff;cursor:pointer;font-weight:600">Current</button>
-          <button id="btn-after" onclick="showPitch(true)" style="font-size:0.75rem;padding:0.25rem 0.75rem;border-radius:var(--r-md);border:1.5px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;font-weight:600">After transfers</button>
+        <div class="pitch-tabs" id="pitch-toggle">
+          <button class="pitch-tab active" id="btn-current" onclick="showPitch(false)">Current squad</button>
+          <button class="pitch-tab" id="btn-after" onclick="showPitch(true)" disabled>
+            After transfers <span class="tab-spinner" id="tab-spinner"></span>
+          </button>
         </div>
         <p class="formation-label" id="formation-label"></p>
         <div class="pitch" id="pitch"></div>
@@ -277,18 +212,6 @@
         <div class="bench-row" id="bench-row"></div>
       </div>
       <div id="bench-coverage-warning" style="display:none;margin-top:0.75rem" class="msg msg-error"></div>
-
-      <div style="margin-top:1rem;padding:0.75rem 1rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);font-size:0.75rem;color:var(--text-muted)">
-        <div style="font-weight:700;margin-bottom:0.4rem;font-size:0.6875rem;text-transform:uppercase;letter-spacing:0.06em">Legend</div>
-        <div style="display:flex;flex-wrap:wrap;gap:0.6rem 1.25rem;align-items:center">
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#f59e0b;color:#fff;font-size:7px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">C</span>Captain</span>
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#94a3b8;color:#fff;font-size:7px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">V</span>Vice-captain</span>
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#dc2626;color:#fff;font-size:8px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">!</span>Injured / suspended</span>
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#f97316;color:#fff;font-size:8px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">!</span>Doubtful (&lt;75%)</span>
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#eab308;color:#713f12;font-size:8px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">!</span>Slight concern (75–99%)</span>
-          <span><span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:#fbbf24;color:#fff;font-size:7px;font-weight:900;border:1.5px solid #e5e7eb;margin-right:4px">DGW</span>Double gameweek fixture</span>
-        </div>
-      </div>
 
       <div id="autosub-section" style="display:none;margin-top:1rem">
         <h2>Auto-subs</h2>
@@ -309,10 +232,9 @@
 
     let _lineupData = null;
     let _lineupDataAfter = null;
-    let _transferMap = {};  // {out_id: inPlayerObj}
+    let _transferMap = {};
 
     function renderPitchPlayers(lineupData, newPlayerIds) {
-      document.querySelectorAll('#pitch .player-node').forEach(n => n.remove());
       document.getElementById('pitch').innerHTML = PITCH_SVG;
       if (!lineupData) return;
 
@@ -338,28 +260,13 @@
     function renderCaptainCards(data) {
       document.getElementById('captain-name').textContent = data.captain.web_name;
       const capPts = data.captain.predicted_pts != null
-        ? `~${data.captain.predicted_pts.toFixed(1)} pts (×2 captain)`
-        : `Rating ${data.captain.rating}/100`;
-      document.getElementById('captain-meta').innerHTML =
-        capPts + ' ' + homeAwayBadge(data.captain.next_fixture_is_home)
-        + ' ' + varianceBadge(data.captain.variance_level)
-        + ' ' + hotFormBadge(data.captain.is_hot_form);
-      document.getElementById('captain-ownership').innerHTML = ownershipHtml(data.captain.ownership_pct);
-      document.getElementById('captain-factors').innerHTML = factorsHtml(data.captain.top_factors);
+        ? `~${data.captain.predicted_pts.toFixed(1)} pts (×2)` : '';
+      document.getElementById('captain-pts').textContent = capPts;
 
       document.getElementById('vc-name').textContent = data.vice_captain.web_name;
       const vcPts = data.vice_captain.predicted_pts != null
         ? `~${data.vice_captain.predicted_pts.toFixed(1)} pts` : '';
-      const adv = data.captain_advantage_pct != null
-        ? ` · ${data.captain_advantage_pct.toFixed(1)}% ahead of VC` : '';
-      document.getElementById('vc-meta').innerHTML =
-        (vcPts + adv).trim() + ' ' + homeAwayBadge(data.vice_captain.next_fixture_is_home)
-        + ' ' + varianceBadge(data.vice_captain.variance_level)
-        + ' ' + hotFormBadge(data.vice_captain.is_hot_form);
-      document.getElementById('vc-ownership').innerHTML = ownershipHtml(data.vice_captain.ownership_pct);
-      document.getElementById('vc-factors').innerHTML = factorsHtml(data.vice_captain.top_factors);
-      document.getElementById('tie-note').textContent = data.tie_broken_by_ceiling
-        ? 'Tie broken by ceiling — two players rated equally; higher-ceiling position chosen.' : '';
+      document.getElementById('vc-pts').textContent = vcPts;
     }
 
     function showPitch(useTransfers) {
@@ -368,14 +275,10 @@
         ? new Set(Object.values(_transferMap).map(p => p.id))
         : new Set();
       renderPitchPlayers(lineupData, newIds);
-      renderCaptainCards(lineupData);
+      renderCaptainCards(useTransfers && _lineupDataAfter ? _lineupDataAfter : _lineupData);
 
-      document.getElementById('btn-current').style.background = useTransfers ? 'var(--surface)' : 'var(--primary)';
-      document.getElementById('btn-current').style.color = useTransfers ? 'var(--text-muted)' : '#fff';
-      document.getElementById('btn-current').style.borderColor = useTransfers ? 'var(--border)' : 'var(--primary)';
-      document.getElementById('btn-after').style.background = useTransfers ? 'var(--primary)' : 'var(--surface)';
-      document.getElementById('btn-after').style.color = useTransfers ? '#fff' : 'var(--text-muted)';
-      document.getElementById('btn-after').style.borderColor = useTransfers ? 'var(--primary)' : 'var(--border)';
+      document.getElementById('btn-current').classList.toggle('active', !useTransfers);
+      document.getElementById('btn-after').classList.toggle('active', useTransfers);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -384,36 +287,6 @@
       document.getElementById('entry-id').addEventListener('change', () =>
         FPL.setEntryId(document.getElementById('entry-id').value));
     });
-
-    function factorsHtml(factors) {
-      if (!factors || !factors.length) return '';
-      return factors.map(f => `<span class="factor-tag">${f}</span>`).join('');
-    }
-
-    function ownershipHtml(pct) {
-      if (pct == null) return '';
-      const diff = pct < 15 ? ' <span class="badge-diff">DIFF</span>' : '';
-      return `${pct.toFixed(1)}% owned${diff}`;
-    }
-
-    function homeAwayBadge(isHome) {
-      if (isHome === null || isHome === undefined) return '';
-      return isHome
-        ? '<span class="badge-home">HOME</span>'
-        : '<span class="badge-away">AWAY</span>';
-    }
-
-    function varianceBadge(level) {
-      if (!level) return '';
-      if (level === 'high') return '<span class="badge-variance-high" title="High ceiling — explosive potential this GW">HIGH VAR</span>';
-      if (level === 'medium') return '<span class="badge-variance-medium" title="Moderate ceiling">MED VAR</span>';
-      return '<span class="badge-variance-low" title="Low ceiling — safe but unlikely to boom">LOW VAR</span>';
-    }
-
-    function hotFormBadge(isHot) {
-      if (!isHot) return '';
-      return `<span class="badge-hot-form" title="Recent form at least 30% above season average"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> HOT</span>`;
-    }
 
     function injuryBadge(player) {
       const s = player.status || 'a';
@@ -442,7 +315,7 @@
       const newRing = isNew ? 'box-shadow:0 0 0 3px #22c55e,0 2px 8px rgba(0,0,0,.4);border-radius:50%;' : '';
       node.innerHTML = `
         <div class="shirt-wrap" style="${newRing}">${shirtSvg(fill, stroke, abbr(player.web_name))}${capBadge}${injuryBadge(player)}</div>
-        <div class="player-lbl" style="${isNew ? 'color:#22c55e;font-weight:700' : ''}">${player.web_name}</div>
+        <div class="player-lbl" style="${isNew ? 'color:#22c55e;' : ''}">${player.web_name}</div>
         ${fix}`;
       document.getElementById('pitch').appendChild(node);
     }
@@ -468,8 +341,6 @@
         'Loading fixture data…',
         'Picking best lineup…',
       ]);
-      document.querySelectorAll('#pitch .player-node').forEach(n => n.remove());
-      document.getElementById('pitch').innerHTML = PITCH_SVG;
 
       const entryId = document.getElementById('entry-id').value;
       FPL.setEntryId(entryId);
@@ -480,56 +351,60 @@
           FPL.apiFetch(`/api/v1/chip-plan?entry_id=${entryId}`).catch(() => null),
         ]);
 
-        const perfAlert = document.getElementById('perf-alert');
+        const perfWrap = document.getElementById('perf-alert-wrap');
         if (chips?.performance_alert) {
-          perfAlert.style.display = '';
-          perfAlert.innerHTML = `<div class="perf-alert"><span class="perf-alert-icon">⚠️</span><span><strong>Your team is struggling.</strong> ${chips.performance_alert}</span></div>`;
+          perfWrap.innerHTML = `<div class="perf-alert"><span class="perf-alert-icon">⚠️</span><span><strong>Your team is struggling.</strong> ${chips.performance_alert}</span></div>`;
         } else {
-          perfAlert.style.display = 'none';
+          perfWrap.innerHTML = '';
         }
 
         renderCaptainCards(data);
 
-        const diff = data.differential_captain;
-        if (diff) {
-          document.getElementById('diff-captain-section').style.display = '';
-          document.getElementById('diff-captain-name').textContent = diff.web_name;
-          const diffPts = diff.predicted_pts != null
-            ? `~${diff.predicted_pts.toFixed(1)} pts · Rating ${diff.rating}/100` : `Rating ${diff.rating}/100`;
-          document.getElementById('diff-captain-meta').innerHTML =
-            diffPts + ' ' + homeAwayBadge(diff.next_fixture_is_home)
-            + ' ' + varianceBadge(diff.variance_level)
-            + ' ' + hotFormBadge(diff.is_hot_form);
-          document.getElementById('diff-captain-ownership').innerHTML = ownershipHtml(diff.ownership_pct);
-          document.getElementById('diff-captain-factors').innerHTML = factorsHtml(diff.top_factors);
-        } else {
-          document.getElementById('diff-captain-section').style.display = 'none';
-        }
-
         _lineupData = data;
         _lineupDataAfter = null;
         _transferMap = {};
-        document.getElementById('pitch-toggle').style.display = 'none';
+
+        // Show toggle immediately — "After transfers" disabled with spinner until ready
+        const btnAfter = document.getElementById('btn-after');
+        btnAfter.disabled = true;
+        btnAfter.classList.remove('active');
+        document.getElementById('tab-spinner').style.display = '';
+        document.getElementById('btn-current').classList.add('active');
+
         renderPitchPlayers(_lineupData, new Set());
+        document.getElementById('results').style.display = '';
 
-        // Fetch transfer suggestions then re-run lineup with overrides — non-fatal if either fails
+        // Fetch transfer suggestions in background
         const freeTransfers = parseInt(document.getElementById('free-transfers').value, 10) || 1;
-        FPL.apiFetch(`/api/v1/suggest-transfers?entry_id=${entryId}&free_transfers=${freeTransfers}`).then(tData => {
-          if (!tData.suggestions || tData.suggestions.length === 0) return;
-          _transferMap = {};
-          for (const s of tData.suggestions) {
-            _transferMap[s.out_id] = { id: s.in_id, web_name: s.in_web_name, team_short_name: s.in_team_short_name, position: s.position };
-          }
-          const overridesStr = Object.entries(_transferMap).map(([outId, p]) => `${outId}:${p.id}`).join(',');
-          FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}&overrides=${overridesStr}`).then(afterData => {
-            _lineupDataAfter = afterData;
-            document.getElementById('pitch-toggle').style.display = 'flex';
-          }).catch(() => {
-            // If re-lineup fails, still show toggle using the transfer map visual swap
-            document.getElementById('pitch-toggle').style.display = 'flex';
+        FPL.apiFetch(`/api/v1/suggest-transfers?entry_id=${entryId}&free_transfers=${freeTransfers}`)
+          .then(tData => {
+            if (!tData.suggestions || tData.suggestions.length === 0) {
+              // No transfers — hide the after-transfers tab
+              btnAfter.style.display = 'none';
+              document.getElementById('tab-spinner').style.display = 'none';
+              return;
+            }
+            _transferMap = {};
+            for (const s of tData.suggestions) {
+              _transferMap[s.out_id] = { id: s.in_id, web_name: s.in_web_name, team_short_name: s.in_team_short_name, position: s.position };
+            }
+            const overridesStr = Object.entries(_transferMap).map(([outId, p]) => `${outId}:${p.id}`).join(',');
+            return FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}&overrides=${overridesStr}`)
+              .then(afterData => { _lineupDataAfter = afterData; })
+              .catch(() => {});
+          })
+          .catch(() => {})
+          .finally(() => {
+            document.getElementById('tab-spinner').style.display = 'none';
+            btnAfter.textContent = 'After transfers';
+            if (_transferMap && Object.keys(_transferMap).length > 0) {
+              btnAfter.disabled = false;
+            } else {
+              btnAfter.style.display = 'none';
+            }
           });
-        }).catch(() => {});
 
+        // Auto-subs
         const as = data.autosub_simulation;
         const autosubSection = document.getElementById('autosub-section');
         if (as && as.substitutions.length > 0) {
@@ -541,9 +416,6 @@
             </div>`
           ).join('');
           autosubSection.style.display = '';
-        } else if (as && as.unresolved_absences.length > 0) {
-          autosubSection.style.display = '';
-          document.getElementById('autosub-list').innerHTML = '';
         } else {
           autosubSection.style.display = 'none';
         }
@@ -551,8 +423,10 @@
           const unresEl = document.getElementById('autosub-unresolved');
           unresEl.textContent = `No eligible substitute for: ${as.unresolved_absences.join(', ')}`;
           unresEl.style.display = '';
+          autosubSection.style.display = '';
         }
 
+        // Bench coverage warning
         const coverageEl = document.getElementById('bench-coverage-warning');
         if (data.bench_coverage && data.bench_coverage.warning) {
           coverageEl.textContent = data.bench_coverage.warning;
@@ -561,27 +435,17 @@
           coverageEl.style.display = 'none';
         }
 
-        // Load chip plan in parallel — non-fatal if it fails
-        FPL.apiFetch(`/api/v1/chip-plan?entry_id=${entryId}`).then(chips => {
+        // Chip plan hints
+        if (chips) {
           const CHIP_SVG = {
-            triple_captain: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6.5 7 1-5 4.9 1.2 7L12 18l-6.2 3.4L7 14.4 2 9.5l7-1z"/></svg>`,
-            bench_boost:    `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
-            free_hit:       `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>`,
-            wildcard:       `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+            triple_captain: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 6.5 7 1-5 4.9 1.2 7L12 18l-6.2 3.4L7 14.4 2 9.5l7-1z"/></svg>`,
+            bench_boost:    `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
+            free_hit:       `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>`,
+            wildcard:       `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
           };
-          const CHIP_NAMES = {
-            triple_captain: 'Triple Captain',
-            bench_boost: 'Bench Boost',
-            free_hit: 'Free Hit',
-            wildcard: 'Wildcard',
-          };
+          const CHIP_NAMES = { triple_captain: 'Triple Captain', bench_boost: 'Bench Boost', free_hit: 'Free Hit', wildcard: 'Wildcard' };
           const avail = chips.chips_available || {};
-          const AVAIL_KEYS = {
-            triple_captain: 'triple_captain',
-            bench_boost: 'bench_boost',
-            free_hit: 'free_hit',
-            wildcard: 'wildcard1',
-          };
+          const AVAIL_KEYS = { triple_captain: 'triple_captain', bench_boost: 'bench_boost', free_hit: 'free_hit', wildcard: 'wildcard1' };
           const cards = [];
           for (const [key, svgIcon] of Object.entries(CHIP_SVG)) {
             const val = chips[key];
@@ -589,11 +453,10 @@
             const items = Array.isArray(val) ? val : [val];
             const isAvailable = avail[AVAIL_KEYS[key]] !== false;
             for (const item of items) {
-              const usedBadge = isAvailable ? '' : '<span style="font-size:0.6875rem;color:var(--text-muted);margin-left:0.375rem;text-decoration:line-through">used</span>';
-              cards.push(`<div class="chip-card" style="${isAvailable ? '' : 'opacity:0.6'}">
+              cards.push(`<div class="chip-card" style="${isAvailable ? '' : 'opacity:0.55'}">
                 <div class="chip-icon">${svgIcon}</div>
                 <div>
-                  <div class="chip-name">${CHIP_NAMES[key]}${usedBadge}</div>
+                  <div class="chip-name">${CHIP_NAMES[key]}${isAvailable ? '' : ' <span style="font-weight:400;text-transform:none;letter-spacing:0">· used</span>'}</div>
                   <div class="chip-gw">GW${item.gameweek}</div>
                   <div class="chip-reason">${item.reason}</div>
                 </div>
@@ -601,16 +464,12 @@
             }
           }
           if (cards.length) {
-            const entryId = document.getElementById('entry-id').value.trim();
             document.getElementById('chip-plan-list').innerHTML = cards.join('') +
-              `<a href="/chips.html" style="display:inline-flex;align-items:center;gap:0.375rem;font-size:0.8125rem;font-weight:600;color:var(--primary);text-decoration:none;margin-top:0.5rem;">
-                Full chip plan →
-               </a>`;
+              `<a href="/chips.html" style="display:inline-flex;align-items:center;gap:0.375rem;font-size:0.8125rem;font-weight:600;color:var(--primary);text-decoration:none;margin-top:0.25rem">Full chip plan →</a>`;
             document.getElementById('chip-plan-section').style.display = '';
           }
-        }).catch(() => {});
+        }
 
-        document.getElementById('results').style.display = '';
       } catch (err) {
         FPL.showError(err.message);
       } finally {
