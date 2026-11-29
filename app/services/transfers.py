@@ -123,12 +123,6 @@ def _valid_combo(combo, bank, team_counts, min_improvement, cost_sensitivity):
         if counts.get(in_p.team_id, 0) > 3:
             return False
 
-    # Each individual transfer must clear its own improvement threshold
-    for out_p, out_s, _, in_p, in_s, _, improvement in combo:
-        threshold = min_improvement + abs(float(in_s.price) - float(out_s.price)) * cost_sensitivity
-        if improvement < threshold:
-            return False
-
     return True
 
 
@@ -162,7 +156,7 @@ async def suggest_transfers(
         )
 
         reliable_rows = filter_unavailable_players(rows)
-        reliable_rows = filter_by_minimum_minutes(reliable_rows)
+        reliable_rows = filter_by_minimum_minutes(reliable_rows, gameweek=gameweek)
         reliable_rows = await filter_by_recent_minutes(reliable_rows, gameweek)
         scored_candidates = await predict_points(
             reliable_rows, db, gameweek=gameweek,
@@ -319,6 +313,8 @@ async def suggest_transfers(
                 for _, _, _, in_p, in_s, effective_sc, _ in combo:
                     combo_squad.append((in_p, in_s, effective_sc))
                 combo_improvement = _effective_squad_total(combo_squad, started_by_team, recent_minutes) - old_total
+                if combo_improvement < min_score_improvement * size:
+                    continue
                 net = combo_improvement - hit_pts
                 if net > best_net:
                     best_net = net
@@ -347,8 +343,20 @@ async def suggest_transfers(
             return {"suggestions": [], "roll_recommendation": roll_recommendation, "roll_reason": roll_reason}
 
         # ── Build suggestions from the winning combo ──────────────────────────
-        # Sort by individual improvement desc; hit cost label follows position.
-        best_combo.sort(key=lambda t: t[6], reverse=True)
+        # Sort by marginal contribution: how much each transfer adds to the combo.
+        # This determines which transfers get labelled as free vs hit.
+        def _marginal(transfer, combo):
+            rest = [t for t in combo if t is not transfer]
+            if not rest:
+                return transfer[6]
+            rest_ids = {t[0].id for t in rest}
+            rest_squad = [(p, s, sc) for p, s, sc in my_players_raw if p.id not in rest_ids]
+            for _, _, _, in_p, in_s, eff_sc, _ in rest:
+                rest_squad.append((in_p, in_s, eff_sc))
+            rest_total = _effective_squad_total(rest_squad, started_by_team, recent_minutes)
+            return best_net + (max(0, len(best_combo) - free_transfers) * POINTS_COST_PER_HIT) - (rest_total - old_total)
+
+        best_combo.sort(key=lambda t: _marginal(t, best_combo), reverse=True)
         suggestions = []
         for i, (out_p, out_s, out_sc, in_p, in_s, in_sc, improvement) in enumerate(best_combo):
             price_change = float(in_s.price) - float(out_s.price)

@@ -43,7 +43,7 @@ def _patch_all(monkeypatch, my_players, all_scored, bank_raw=0):
     async def fake_get_latest_stats(db, gameweek):
         return [(p, s) for p, s, _ in all_scored]
 
-    def fake_filter_by_minimum_minutes(rows):
+    def fake_filter_by_minimum_minutes(rows, **kw):
         return rows
 
     async def fake_filter_by_recent_minutes(rows, gameweek, min_minutes=1):
@@ -79,6 +79,12 @@ def _patch_all(monkeypatch, my_players, all_scored, bank_raw=0):
     async def fake_get_opponent_strength_for_fixture(db, team_id, from_gameweek, num_fixtures=3):
         return {}
 
+    async def fake_get_recent_minutes_by_player_id(gameweek):
+        return {}
+
+    async def fake_get_started_status_by_team_id(gameweek):
+        return {}
+
     monkeypatch.setattr("app.services.transfers.get_bootstrap_static", fake_get_bootstrap_static)
     monkeypatch.setattr("app.services.transfers.get_entry_picks", fake_get_entry_picks)
     monkeypatch.setattr("app.services.transfers.get_latest_stats", fake_get_latest_stats)
@@ -93,6 +99,8 @@ def _patch_all(monkeypatch, my_players, all_scored, bank_raw=0):
     monkeypatch.setattr("app.services.transfers.get_rotation_risk_scores", fake_get_rotation_risk_scores)
     monkeypatch.setattr("app.services.transfers.get_prev_gw_ownership", fake_get_prev_gw_ownership)
     monkeypatch.setattr("app.services.transfers.get_opponent_strength_for_fixture", fake_get_opponent_strength_for_fixture)
+    monkeypatch.setattr("app.services.transfers.get_recent_minutes_by_player_id", fake_get_recent_minutes_by_player_id)
+    monkeypatch.setattr("app.services.transfers.get_started_status_by_team_id", fake_get_started_status_by_team_id)
 
 
 async def test_suggest_transfers_returns_optimal_two_free_transfers(monkeypatch):
