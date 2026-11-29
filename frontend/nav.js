@@ -15,6 +15,8 @@
     { href: '/lineup.html',       label: 'Pick Team' },
     { href: '/chips.html',        label: 'Chips' },
     { href: '/fixture-plan.html', label: 'Fixtures' },
+    { href: '/gw-points.html',    label: 'GW Points' },
+    { href: '/league.html',       label: 'League' },
   ];
 
   const nav = document.createElement('nav');

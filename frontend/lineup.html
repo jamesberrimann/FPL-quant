@@ -188,6 +188,26 @@
       .shirt-wrap  { width: 34px; height: 37px; }
       .bench-shirt { width: 27px; height: 30px; }
     }
+    .perf-alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.875rem 1.125rem;
+      background: #fff7ed;
+      border: 1px solid #fb923c;
+      border-radius: var(--r-lg);
+      margin-top: 1.25rem;
+      font-size: 0.8125rem;
+      color: #7c2d12;
+      line-height: 1.5;
+    }
+    [data-theme="dark"] .perf-alert {
+      background: #431407;
+      border-color: #ea580c;
+      color: #fed7aa;
+    }
+    .perf-alert-icon { font-size: 1.125rem; line-height: 1; flex-shrink: 0; margin-top: 0.0625rem; }
+    .perf-alert strong { font-weight: 700; }
   </style>
 </head>
 <body>
@@ -208,6 +228,8 @@
 
     <p class="msg msg-error" id="error"></p>
     <div class="loading" id="loading"><div class="spinner"></div>Loading…</div>
+
+    <div id="perf-alert" style="display:none"></div>
 
     <div id="results" style="display:none">
       <div class="captain-grid">
@@ -446,7 +468,18 @@
       FPL.setEntryId(entryId);
 
       try {
-        const data = await FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}`);
+        const [data, chips] = await Promise.all([
+          FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}`),
+          FPL.apiFetch(`/api/v1/chip-plan?entry_id=${entryId}`).catch(() => null),
+        ]);
+
+        const perfAlert = document.getElementById('perf-alert');
+        if (chips?.performance_alert) {
+          perfAlert.style.display = '';
+          perfAlert.innerHTML = `<div class="perf-alert"><span class="perf-alert-icon">⚠️</span><span><strong>Your team is struggling.</strong> ${chips.performance_alert}</span></div>`;
+        } else {
+          perfAlert.style.display = 'none';
+        }
 
         renderCaptainCards(data);
 
