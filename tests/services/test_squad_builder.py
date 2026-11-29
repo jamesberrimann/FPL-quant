@@ -24,7 +24,7 @@ async def test_build_optimal_squad_wires_pipeline_correctly(monkeypatch):
         call_log.append(("get_latest_stats", gameweek))
         return [(p1, s1), (p2, s2)]
 
-    def fake_filter_by_minimum_minutes(rows):
+    def fake_filter_by_minimum_minutes(rows, **kw):
         call_log.append(("filter_by_minimum_minutes", rows))
         return rows
 

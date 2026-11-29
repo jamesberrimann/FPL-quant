@@ -136,6 +136,7 @@ async def chip_plan_route(entry_id: int = Query(...)):
             db, squad_players,
             current_gameweek=planning_gw,
             performance_context=performance_context,
+            chips_available=chips_available.model_dump(),
         )
 
     tc = windows["triple_captain"]

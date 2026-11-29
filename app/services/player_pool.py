@@ -128,7 +128,11 @@ def filter_unavailable_players(rows):
     return kept
 
 
-def filter_by_minimum_minutes(rows, min_minutes: int = 90):
+def filter_by_minimum_minutes(rows, min_minutes: int = 90, gameweek: int | None = None):
+    # Scale threshold with season progress: require ~30% of possible minutes so
+    # backup GKs/rotation players who played a few games early don't sneak in.
+    if gameweek is not None:
+        min_minutes = max(min_minutes, int(gameweek * 90 * 0.3))
     return [(player, stats) for player, stats in rows if stats.minutes >= min_minutes]
 
 

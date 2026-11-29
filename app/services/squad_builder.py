@@ -57,7 +57,7 @@ async def build_optimal_squad(budget: float = 100.0):
 
         rows = await get_latest_stats(db, gameweek)
         rows = filter_unavailable_players(rows)
-        rows = filter_by_minimum_minutes(rows)
+        rows = filter_by_minimum_minutes(rows, gameweek=gameweek)
 
         team_ids = {player.team_id for player, _ in rows}
         fixture_counts = await get_fixture_counts_in_gameweek_window(
@@ -122,7 +122,7 @@ async def get_budget_sensitivity(
 
         rows = await get_latest_stats(db, gameweek)
         rows = filter_unavailable_players(rows)
-        rows = filter_by_minimum_minutes(rows)
+        rows = filter_by_minimum_minutes(rows, gameweek=gameweek)
 
         team_ids = {player.team_id for player, _ in rows}
         fixture_counts = await get_fixture_counts_in_gameweek_window(

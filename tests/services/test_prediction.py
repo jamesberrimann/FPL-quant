@@ -62,10 +62,8 @@ def test_predict_base_gkp_partial_minutes():
     player = make_player(3, 1, Position.GKP)
     stats = make_stats(3, xgc=1.0)
     base = _predict_base(player, stats, avg_min=45.0)
-    min_fraction = 0.5
-    cs_prob = math.exp(-1.0 * min_fraction)
-    # cs_pts = cs_prob * (6 CS points + 0.8 CS bonus for GKP)
-    expected = 1.0 + cs_prob * 6.8  # 1pt for <60 min
+    # FPL requires 60+ minutes to earn a CS — no CS pts at 45 min
+    expected = 1.0  # 1pt appearance only, 0 CS
     assert base == pytest.approx(expected, rel=1e-4)
 
 

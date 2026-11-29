@@ -100,8 +100,9 @@ def _split_base(player, stats, avg_min: float, opp_goals_scored_for_cs: float | 
         cs_λ = math.sqrt(max(float(opp_goals_scored_for_cs), 0.1) * max(xgc, 0.1))
     else:
         cs_λ = xgc
-    cs_prob = math.exp(-cs_λ * min_fraction)
-    cs_pts = cs_prob * (CS_POINTS[pos] + _BONUS_PER_CS[pos])
+    # FPL requires 60+ minutes to earn a clean sheet — gate CS on that threshold.
+    # Without this, exp(-λ * tiny_fraction) → 1.0, inflating scores for rarely-played players.
+    cs_pts = 0.0 if avg_min < 60 else math.exp(-cs_λ * min_fraction) * (CS_POINTS[pos] + _BONUS_PER_CS[pos])
 
     return (app_pts, offensive_pts, cs_pts)
 

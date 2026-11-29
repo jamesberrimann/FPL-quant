@@ -4,7 +4,7 @@ from itertools import combinations
 from app.core.db import async_session_factory
 from app.ingestion.fpl_client import get_bootstrap_static, get_entry_picks
 from app.models.player import Position
-from app.services.player_pool import get_latest_stats, filter_unavailable_players, filter_by_minimum_minutes, filter_by_recent_minutes, get_prev_gw_prices, get_prev_gw_ownership
+from app.services.player_pool import get_latest_stats, filter_unavailable_players, filter_by_minimum_minutes, filter_by_recent_minutes, get_prev_gw_prices, get_prev_gw_ownership, get_recent_minutes_by_player_id, get_started_status_by_team_id
 from app.services.prediction import predict_points, compute_prediction_components
 from app.services.lineup import pick_best_starting_xi
 from app.services.rotation_risk import get_rotation_risk_scores, ROTATION_RISK_THRESHOLD
@@ -167,8 +167,20 @@ async def suggest_transfers(
             except (TypeError, KeyError):
                 pass
 
+        # Also discount any of my players whose club played this GW but they got
+        # < 45 minutes — they're not playing for their real club so their true
+        # contribution is zero, same as a bench player. This catches e.g. a GK
+        # who "starts" in the optimal lineup but never features in real matches.
+        recent_minutes = await get_recent_minutes_by_player_id(gameweek)
+        started_by_team = await get_started_status_by_team_id(gameweek)
+        non_playing_ids = {
+            p.id for p, _, _ in my_players
+            if started_by_team.get(p.team_id, False)
+            and recent_minutes.get(p.id, 0) < 45
+        }
+
         my_players = [
-            (p, s, sc * _BENCH_SCORE_WEIGHT if p.id in bench_ids else sc)
+            (p, s, sc * _BENCH_SCORE_WEIGHT if p.id in bench_ids or p.id in non_playing_ids else sc)
             for p, s, sc in my_players
         ]
 

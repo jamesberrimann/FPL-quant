@@ -19,6 +19,7 @@ async def get_chip_windows(
     squad_players: list[dict],
     current_gameweek: int,
     performance_context: dict | None = None,
+    chips_available: dict | None = None,
 ) -> dict:
     """Scan all remaining gameweeks and return optimal chip timing for the season.
 
@@ -207,7 +208,15 @@ async def get_chip_windows(
         below_avg_streak = performance_context.get("below_avg_streak", 0)
 
         if rank_slide >= _RANK_SLIDE_THRESHOLD or below_avg_streak >= _BELOW_AVG_STREAK_THRESHOLD:
-            wc_number = 1 if current_gameweek <= 20 else 2
+            wc1_avail = (chips_available or {}).get("wildcard1", current_gameweek <= 20)
+            wc2_avail = (chips_available or {}).get("wildcard2", current_gameweek > 20)
+            if current_gameweek <= 20 and wc1_avail:
+                wc_number = 1
+            elif current_gameweek > 20 and wc2_avail:
+                wc_number = 2
+            else:
+                wc_number = None  # no wildcard valid for this point in season
+
             reasons = []
             if rank_slide >= _RANK_SLIDE_THRESHOLD:
                 reasons.append(f"rank has dropped {rank_slide:,} places in recent weeks")
@@ -218,17 +227,19 @@ async def get_chip_windows(
             reason_str = " and ".join(reasons)
             performance_alert = (
                 f"Your team is struggling — {reason_str}. "
-                f"A Wildcard lets you rebuild completely with the best available players."
+                + (f"A Wildcard lets you rebuild completely with the best available players."
+                   if wc_number else "Both wildcards have been used.")
             )
-            wildcard = {
-                "gameweek": current_gameweek,
-                "reason": (
-                    f"Your team is struggling — {reason_str}. "
-                    f"Wildcarding now lets you completely rebuild with the best players for the weeks ahead."
-                ),
-                "wc_number": wc_number,
-                "urgent": True,
-            }
+            if wc_number is not None:
+                wildcard = {
+                    "gameweek": current_gameweek,
+                    "reason": (
+                        f"Your team is struggling — {reason_str}. "
+                        f"Wildcarding now lets you completely rebuild with the best players for the weeks ahead."
+                    ),
+                    "wc_number": wc_number,
+                    "urgent": True,
+                }
 
     if wildcard is None:
         gw_list = list(gw_range)
@@ -236,7 +247,14 @@ async def get_chip_windows(
             gw_now = gw_list[i]
             gw_next = gw_list[i + 1]
             if avg_mults[gw_now] > 0 and avg_mults[gw_next] < avg_mults[gw_now] * 0.75:
-                wc_number = 1 if gw_now <= 20 else 2
+                wc1_avail = (chips_available or {}).get("wildcard1", gw_now <= 20)
+                wc2_avail = (chips_available or {}).get("wildcard2", gw_now > 20)
+                if gw_now <= 20 and wc1_avail:
+                    wc_number = 1
+                elif gw_now > 20 and wc2_avail:
+                    wc_number = 2
+                else:
+                    break  # no wildcard valid for this point in season
                 wildcard = {
                     "gameweek": gw_now,
                     "reason": (
