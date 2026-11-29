@@ -150,7 +150,7 @@ async def suggest_transfers(
             fixture_count_multipliers=dgw_multipliers,
         )
 
-        my_players = [
+        my_players_raw = [
             (p, s, sc) for p, s, sc in scored_all if p.id in my_element_ids
         ]
 
@@ -158,9 +158,9 @@ async def suggest_transfers(
         # pick_best_starting_xi uses the same predicted scores, so we reuse it
         # rather than duplicating formation logic here.
         bench_ids: set[int] = set()
-        if my_players:
+        if my_players_raw:
             try:
-                lineup_result = pick_best_starting_xi(my_players)
+                lineup_result = pick_best_starting_xi(my_players_raw)
                 bench_ids = {p.id for p, _, _ in lineup_result["bench_outfield"]}
                 if lineup_result["bench_gk"]:
                     bench_ids.add(lineup_result["bench_gk"][0].id)
@@ -174,15 +174,17 @@ async def suggest_transfers(
         recent_minutes = await get_recent_minutes_by_player_id(gameweek)
         started_by_team = await get_started_status_by_team_id(gameweek)
         non_playing_ids = {
-            p.id for p, _, _ in my_players
+            p.id for p, _, _ in my_players_raw
             if started_by_team.get(p.team_id, False)
             and recent_minutes.get(p.id, 0) < 45
         }
 
         my_players = [
             (p, s, sc * _BENCH_SCORE_WEIGHT if p.id in bench_ids or p.id in non_playing_ids else sc)
-            for p, s, sc in my_players
+            for p, s, sc in my_players_raw
         ]
+
+        old_total = sum(sc for _, _, sc in my_players)
 
         team_counts: dict[int, int] = {}
         for player, stats, score in my_players:
@@ -259,7 +261,32 @@ async def suggest_transfers(
             for new_p, new_s, new_sc in slot_candidates:
                 timing = timing_signal_by_team_pos.get((new_p.team_id, new_p.position))
                 effective_sc = new_sc * _TIMING_DISCOUNT if timing and timing.get("wait_recommended") else new_sc
-                improvement = effective_sc - score
+
+                # Cascade-aware improvement: build the squad after this transfer,
+                # re-run the lineup to account for bench bumps, compare totals.
+                # e.g. bringing in Barnes to replace a bench MID bumps Tavernier
+                # off the starting XI — the real gain is Barnes vs Tavernier, not
+                # Barnes vs the bench slot.
+                new_squad = [(p, s, sc) for p, s, sc in my_players_raw if p.id != player.id]
+                new_squad.append((new_p, new_s, effective_sc))
+                new_bench_ids: set[int] = set()
+                try:
+                    new_lr = pick_best_starting_xi(new_squad)
+                    new_bench_ids = {p.id for p, _, _ in new_lr["bench_outfield"]}
+                    if new_lr["bench_gk"]:
+                        new_bench_ids.add(new_lr["bench_gk"][0].id)
+                except (TypeError, KeyError):
+                    pass
+                new_non_playing = {
+                    p.id for p, _, _ in new_squad
+                    if started_by_team.get(p.team_id, False) and recent_minutes.get(p.id, 0) < 45
+                }
+                new_total = sum(
+                    sc * _BENCH_SCORE_WEIGHT if p.id in new_bench_ids or p.id in new_non_playing else sc
+                    for p, _, sc in new_squad
+                )
+                improvement = new_total - old_total
+
                 if improvement > 0:
                     pair_candidates.append(
                         (player, stats, score, new_p, new_s, effective_sc, improvement)
