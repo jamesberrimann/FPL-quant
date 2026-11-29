@@ -47,7 +47,7 @@ def is_hot_form(stats, gameweek: int) -> bool:
 _MAX_REPLACEMENTS_PER_SLOT = 5
 # Never search combinations larger than this — 1 hit beyond free transfers is
 # the practical maximum worth evaluating in FPL.
-_MAX_COMBO_SIZE = 3
+_MAX_COMBO_SIZE = 5
 # Discount applied to the incoming player's predicted score when the fixture
 # timing signal recommends waiting (next fixture significantly harder than
 # upcoming run). Suppresses marginal timing-bad transfers; large upgrades
@@ -291,13 +291,11 @@ async def suggest_transfers(
                     )
 
         # ── Combinatorial search for the optimal subset of transfers ──────────
-        # Try all valid combinations of size 1 .. min(free_transfers+1, _MAX_COMBO_SIZE).
-        # Including free_transfers+1 lets us evaluate whether a single hit is worthwhile.
-        # We pick the combo with the highest net improvement (total - hit penalty).
+        # Evaluate all combo sizes up to _MAX_COMBO_SIZE; hit_pts naturally penalises extra hits.
         best_combo: list | None = None
         best_net = -1e9
 
-        max_size = min(free_transfers + 1, _MAX_COMBO_SIZE)
+        max_size = _MAX_COMBO_SIZE
         for size in range(1, max_size + 1):
             hit_pts = max(0, size - free_transfers) * POINTS_COST_PER_HIT
             for combo in combinations(pair_candidates, size):
