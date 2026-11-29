@@ -285,8 +285,13 @@
       document.getElementById('free-transfers-row').style.display = useTransfers ? 'flex' : 'none';
     }
 
+    let _ftDebounce = null;
     function onFreeTransfersChange() {
-      if (_lineupDataAfter) showPitch(true);
+      clearTimeout(_ftDebounce);
+      _ftDebounce = setTimeout(() => {
+        const entryId = document.getElementById('entry-id').value;
+        if (entryId) fetchTransferPreview(entryId);
+      }, 800);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -341,6 +346,42 @@
       </div>`;
     }
 
+    function fetchTransferPreview(entryId) {
+      const btnAfter = document.getElementById('btn-after');
+      _lineupDataAfter = null;
+      _transferMap = {};
+      btnAfter.disabled = true;
+      btnAfter.style.display = '';
+      btnAfter.innerHTML = 'After transfers <span class="tab-spinner" id="tab-spinner"></span>';
+
+      const freeTransfers = parseInt(document.getElementById('free-transfers').value, 10) || 1;
+      FPL.apiFetch(`/api/v1/suggest-transfers?entry_id=${entryId}&free_transfers=${freeTransfers}`)
+        .then(tData => {
+          if (!tData.suggestions || tData.suggestions.length === 0) {
+            btnAfter.style.display = 'none';
+            return;
+          }
+          for (const s of tData.suggestions) {
+            _transferMap[s.out_id] = { id: s.in_id, web_name: s.in_web_name, team_short_name: s.in_team_short_name, position: s.position };
+          }
+          const overridesStr = Object.entries(_transferMap).map(([outId, p]) => `${outId}:${p.id}`).join(',');
+          return FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}&overrides=${overridesStr}`)
+            .then(afterData => { _lineupDataAfter = afterData; })
+            .catch(() => {});
+        })
+        .catch(() => {})
+        .finally(() => {
+          const spinner = document.getElementById('tab-spinner');
+          if (spinner) spinner.remove();
+          btnAfter.childNodes[0].textContent = 'After transfers ';
+          if (Object.keys(_transferMap).length > 0) {
+            btnAfter.disabled = false;
+          } else {
+            btnAfter.style.display = 'none';
+          }
+        });
+    }
+
     async function run() {
       const btn = document.getElementById('run-btn');
       document.getElementById('results').style.display = 'none';
@@ -383,34 +424,7 @@
         document.getElementById('results').style.display = '';
 
         // Fetch transfer suggestions in background
-        const freeTransfers = parseInt(document.getElementById('free-transfers').value, 10) || 1;
-        FPL.apiFetch(`/api/v1/suggest-transfers?entry_id=${entryId}&free_transfers=${freeTransfers}`)
-          .then(tData => {
-            if (!tData.suggestions || tData.suggestions.length === 0) {
-              // No transfers — hide the after-transfers tab
-              btnAfter.style.display = 'none';
-              document.getElementById('tab-spinner').style.display = 'none';
-              return;
-            }
-            _transferMap = {};
-            for (const s of tData.suggestions) {
-              _transferMap[s.out_id] = { id: s.in_id, web_name: s.in_web_name, team_short_name: s.in_team_short_name, position: s.position };
-            }
-            const overridesStr = Object.entries(_transferMap).map(([outId, p]) => `${outId}:${p.id}`).join(',');
-            return FPL.apiFetch(`/api/v1/lineup?entry_id=${entryId}&overrides=${overridesStr}`)
-              .then(afterData => { _lineupDataAfter = afterData; })
-              .catch(() => {});
-          })
-          .catch(() => {})
-          .finally(() => {
-            document.getElementById('tab-spinner').style.display = 'none';
-            btnAfter.textContent = 'After transfers';
-            if (_transferMap && Object.keys(_transferMap).length > 0) {
-              btnAfter.disabled = false;
-            } else {
-              btnAfter.style.display = 'none';
-            }
-          });
+        fetchTransferPreview(entryId);
 
         // Auto-subs
         const as = data.autosub_simulation;
